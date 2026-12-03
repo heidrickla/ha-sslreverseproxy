@@ -2,6 +2,12 @@
 
 Changes a user of this integration would notice, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the version numbers are the ones in `manifest.json`.
 
+## [0.1.3] - 2026-12-02
+
+### Changed
+
+- The README opens with the device page, Install and Set up buttons and a quick start; the screenshots are retaken on Home Assistant 2026.12. Development notes moved to `docs/development.md`.
+
 ## [0.1.2] - 2026-10-30
 
 ### Changed
