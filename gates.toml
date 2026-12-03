@@ -1,0 +1,28 @@
+# The gates a change lands under: `ship land` runs each gate whose paths match a staged or branch-changed
+# file, and every gate without paths. They are the Tests workflow's commands (.github/workflows/tests.yml),
+# run in the venv tests/gate.sh names. Paths are globs: `*` within a segment, `**` across segments.
+
+# Whitespace errors in what the branch adds over the forge.
+[[gate]]
+name = "diff"
+command = ["git", "diff", "--check", "gitea/main...HEAD"]
+
+[[gate]]
+name = "ruff"
+command = ["bash", "tests/gate.sh", "ruff"]
+paths = ["custom_components/**", "tests/**", "tools/**", "conftest.py", "pyproject.toml"]
+
+[[gate]]
+name = "validate"
+command = ["bash", "tests/gate.sh", "validate"]
+paths = ["custom_components/**", "tools/**", "hacs.json", "pyproject.toml", "README.md", "docs/**"]
+
+[[gate]]
+name = "mypy"
+command = ["bash", "tests/gate.sh", "mypy"]
+paths = ["custom_components/**", "pyproject.toml"]
+
+[[gate]]
+name = "pytest"
+command = ["bash", "tests/gate.sh", "pytest"]
+paths = ["custom_components/**", "tests/**", "conftest.py", "pyproject.toml"]
