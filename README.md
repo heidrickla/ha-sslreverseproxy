@@ -1,145 +1,68 @@
 # SSL Reverse Proxy for Home Assistant
 
-Monitors and controls an [SSLReverseProxy](https://github.com/heidrickla/SSLReverseProxy) control plane: the proxy's state and traffic, each proxied server's upstream health, each certificate's expiry and renewal, and Reload and Renew from Home Assistant.
+Watch and control an [SSLReverseProxy](https://github.com/heidrickla/SSLReverseProxy) control plane from Home Assistant: the proxy's state and traffic, each server's upstream health, each certificate's expiry, and Reload and Renew.
 
 ![The SSL Reverse Proxy device page with the proxy's Reload button, sensors and API key expiry](docs/images/device.png)
 
-| | |
-|---|---|
-| Install | [![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=heidrickla&repository=ha-sslreverseproxy&category=integration) |
-| Set up | [![Open your Home Assistant instance and start setting up SSL Reverse Proxy.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=sslreverseproxy) |
-| Requirements | Home Assistant 2026.10 or later, an SSLReverseProxy control plane and an API key ([details](#requirements)) |
-| Docs | [Installation](#installation), [Examples](#examples), [Troubleshooting](#troubleshooting), [Development and contributing](docs/development.md), [Changelog](CHANGELOG.md), [MIT license](LICENSE) |
-
-## Quick start
-
-1. Press Install above and download SSL Reverse Proxy.
-2. Press Set up, enter the control plane's address (for example `https://proxy.example.com`) and an API key with the Home Assistant scope, and press Submit.
-3. Open Settings, Devices & services, SSL Reverse Proxy. The installation's device shows State `Running`, the request and response-time sensors and a Reload button, as in the picture above; one device per server and certificate sits under it.
-
-## What you get
-
-| Device | One per | Model |
-|---|---|---|
-| The installation, named after its host | config entry | the proxy engine (`caddy`) |
-| A server | server the control plane lists | the server's operating system |
-| A certificate | certificate the control plane lists | the issuer |
-
-Server and certificate devices sit under the installation's device. They appear and disappear with the control plane's lists.
-
-| Entity | Device | Type | Default |
-|---|---|---|---|
-| State | installation | sensor, enum: `stopped`, `running`, `faulted`, `unavailable`, `unknown` | enabled |
-| Proxy | installation | binary sensor, running | enabled |
-| Active rules | installation | sensor | enabled |
-| Requests (24 h) | installation | sensor | enabled |
-| Requests in flight | installation | sensor | enabled |
-| Server errors (24 h) | installation | sensor, 5xx responses | enabled |
-| Client errors (24 h) | installation | sensor, 4xx responses | disabled |
-| Response time, Response time p95 | installation | sensor, ms | enabled |
-| Time to first byte | installation | sensor, ms | disabled |
-| Data received (24 h), Data sent (24 h) | installation | sensor, MB | disabled |
-| API key expires | installation | sensor, timestamp, diagnostic | enabled |
-| Reload | installation | button | with `ProxyReload` |
-| Status | server | sensor, enum: `active`, `inactive`, `error`, `unknown` | enabled |
-| Upstreams | server | binary sensor, problem: on while fewer upstreams answer than are configured | enabled |
-| Upstreams up | server | sensor | enabled |
-| Upstreams, Rules | server | sensor, diagnostic | enabled |
-| Expires | certificate | sensor, timestamp | enabled |
-| Status | certificate | sensor, enum: `valid`, `expiring`, `expired`, `issuing`, `failed`, `unknown` | enabled |
-| Renewal pending | certificate | binary sensor, diagnostic | enabled |
-| Renew | certificate | button, ACME-managed certificates only | with `CertRenew` |
-
-The Upstreams binary sensor is `unknown` until the control plane has probed the server once.
-
-### Actions
-
-| Action | Fields | Does |
-|---|---|---|
-| `sslreverseproxy.reload` | `config_entry_id` | Pushes the stored configuration to the proxy. Needs `ProxyReload`. |
-| `sslreverseproxy.renew_certificate` | `config_entry_id`, `certificate` (the domain, for example `app.example.com`) | Forces a renewal of an ACME-managed certificate. Needs `CertRenew`. |
-
-Both actions and both buttons run for administrators and for automations and scripts. A call or a press by a user who is not an administrator is refused with `Unauthorized`. The client checks the same rule against the call's own context before it sends any write, so every route to the control plane meets it. A refusal from the control plane, such as a renewal already in progress, comes back with the control plane's message, with the key taken out of it.
-
-## Requirements
-
-- Home Assistant 2026.10 or later.
-- An SSLReverseProxy control plane that answers `GET /api/instance` with API version 1.
-- An API key. In SSL Reverse Proxy, open API keys, choose New key, pick the Home Assistant scope and a lifetime (1, 7, 30, 90 or 365 days). The Home Assistant scope grants `ServerRead`, `CertRead`, `ProxyReload` and `CertRenew`. A Read only key works too, without the buttons and actions.
-
-## Installation
+## Install
 
 [![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=heidrickla&repository=ha-sslreverseproxy&category=integration)
 
-1. Press the button above. HACS (Home Assistant 2026.10) or the Marketplace (2026.11 and later) opens this repository and offers to add it. Download it; HACS asks for a restart afterwards, the Marketplace loads it without one.
-2. Press this button to start the setup:
+Press the button and download SSL Reverse Proxy. HACS asks for a restart afterwards; the Marketplace (2026.11 and later) loads it without one.
+
+Manual install: copy `custom_components/sslreverseproxy/` into your Home Assistant `config/custom_components/` directory and restart.
+
+Then start the setup:
 
 [![Open your Home Assistant instance and start setting up SSL Reverse Proxy.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=sslreverseproxy)
 
-![The Connect to SSL Reverse Proxy setup screen asking for the address and API key](docs/images/setup.png)
+## Requirements
 
-![The setup screen shown when the control plane refuses the key](docs/images/api-key.png)
-
-The setup has one screen, and a second only when the key is the problem:
-
-1. Connect to SSL Reverse Proxy: enter the control plane's address and the API key, then press Submit.
-2. Issue a key for Home Assistant: shown only when the address answered but refused the key, or the key lacks `ServerRead` or `CertRead`. It says how to issue one with the Home Assistant scope; enter the new key and press Submit to check it again. The address and certificate check you entered are kept.
-
-The Advanced section of the first screen holds Verify the TLS certificate, on by default; turn it off only for a control plane with a self-signed certificate.
-
-Without the buttons: in HACS (Settings, Marketplace from 2026.11), add `https://github.com/heidrickla/ha-sslreverseproxy` as a custom repository of type Integration and download SSL Reverse Proxy, restarting if asked; then Settings, Devices & services, Add integration, SSL Reverse Proxy. Manual install: copy `custom_components/sslreverseproxy/` into your Home Assistant `config/custom_components/` directory and restart.
-
-### Installation parameters
-
-| Field | Meaning |
+| Need | Detail |
 |---|---|
-| Address | The control plane's address, for example `https://proxy.example.com`. A trailing `/api` is removed. User names, queries and fragments are refused. |
+| Service | An SSLReverseProxy control plane that answers `GET /api/instance` with API version 1. |
+| API key | Issued under API keys in SSL Reverse Proxy with the Home Assistant scope (`ServerRead`, `CertRead`, `ProxyReload`, `CertRenew`). A Read only key works without the buttons and actions. |
+| Home Assistant | 2026.10 or newer. |
+
+## Setup
+
+| Field | What to enter |
+|---|---|
+| Address | The control plane's address, for example `https://proxy.example.com`. |
 | API key | A key with at least `ServerRead` and `CertRead`. |
-| Verify the TLS certificate (Advanced) | On by default. Turn it off only for a self-signed certificate. |
+| Verify the TLS certificate (Advanced) | On by default; turn off only for a self-signed certificate. |
 
-Setup reads `/api/instance` and `/api/whoami` before the entry is created. An unreachable address and an unsupported API version are shown on the first screen; a refused key and a key without `ServerRead` and `CertRead` lead to the key step. The flow only reads; it never reloads or renews. The installation's instance id is the entry's unique id: adding an installation that is already configured updates the existing entry. The key is never sent back to the form.
+After setup:
 
-### Reconfiguring
+- Reconfigure changes the address, the key and the certificate check.
+- A repair issue seven days before the key expires takes a new key.
+- There are no other options.
 
-Settings -> Devices & Services -> SSL Reverse Proxy -> Reconfigure changes the address, the key and the certificate check. Its Advanced section opens while the certificate check is off, and on an error. A blank key keeps the current one. The address must answer as the same installation. There are no options beyond these.
+## What you get
 
-### Replacing the key
+One device for the installation, and one under it per server and per certificate the control plane lists.
 
-- A key the control plane refuses (revoked, expired, or missing `ServerRead` or `CertRead`) stops polling and starts reauthentication, which asks for a new key.
-- Seven days before the key expires, a repair issue names the key and its expiry. Its fix takes the new key, checks it, and reloads the entry. Rotate on SSL Reverse Proxy's API keys page issues a replacement that starts from the old key's owner, scope and lifetime.
-- Every route that takes a new key checks that the address still answers as the installation the entry was set up for.
+| Kind | Name | What it shows or does |
+|---|---|---|
+| sensor | State | Installation: `stopped`, `running`, `faulted`, `unavailable` or `unknown`. |
+| binary sensor | Proxy | Installation: on while the proxy runs. |
+| sensor | Active rules, Requests (24 h), Requests in flight, Server errors (24 h) | Installation traffic. |
+| sensor | Response time, Response time p95 | Installation response times in ms. |
+| sensor | Client errors (24 h), Time to first byte, Data received (24 h), Data sent (24 h) | Installation traffic; disabled by default. |
+| sensor | API key expires | When the key Home Assistant uses expires. |
+| button | Reload | Pushes the stored configuration to the proxy (admin, needs `ProxyReload`). |
+| sensor | Status | Server: `active`, `inactive`, `error` or `unknown`. |
+| binary sensor | Upstreams | Server: on while fewer upstreams answer than are configured. |
+| sensor | Upstreams up, Upstreams, Rules | Server upstream and rule counts. |
+| sensor | Expires, Status | Certificate expiry and status (`valid`, `expiring`, `expired`, `issuing`, `failed`, `unknown`). |
+| binary sensor | Renewal pending | Certificate renewal in progress. |
+| button | Renew | Forces renewal of an ACME-managed certificate (admin, needs `CertRenew`). |
+| action | `sslreverseproxy.reload` | Same as the Reload button (admin). |
+| action | `sslreverseproxy.renew_certificate` | Same as Renew, for a certificate named by domain (admin). |
 
-The grants are read when the entry loads: after widening a key's scope, reload the entry to get the Reload and Renew buttons.
+Admin means a user who is not an administrator is refused with `Unauthorized`; automations and scripts run it. Full detail is in [docs/reference.md](docs/reference.md).
 
-### Removing it
-
-Settings -> Devices & Services -> SSL Reverse Proxy -> Delete. That removes the entry, its devices and every entity. Then revoke the key in SSL Reverse Proxy under API keys. A server or certificate device whose server or certificate the control plane no longer lists can also be deleted from its device page; the installation's device and listed ones cannot.
-
-## How it updates
-
-| What | Interval |
-|---|---|
-| Proxy status, servers, traffic and the key's record | 60 s |
-| Certificates | 15 min |
-
-The control plane keeps traffic as 24-hour aggregates, so the counts cover the last 24 hours and a faster poll adds nothing. A failed poll marks that poll's entities unavailable; the failure and the recovery are each logged once. Buttons and actions refresh their entities after they run. Every id the control plane returns (instance, server, certificate, API key) is read as a UUID, and an answer holding another form is refused as malformed.
-
-## Examples
-
-A notification two weeks before a certificate expires:
-
-```yaml
-automation:
-  - alias: Certificate expires in two weeks
-    triggers:
-      - trigger: template
-        value_template: >-
-          {{ as_timestamp(states('sensor.app_example_com_expires'), 0) - as_timestamp(now()) < 14 * 86400 }}
-    actions:
-      - action: notify.notify
-        data:
-          message: "app.example.com expires {{ states('sensor.app_example_com_expires') }}"
-```
+## Example
 
 A notification when a server's upstreams have been down for five minutes:
 
@@ -157,60 +80,16 @@ automation:
           message: "{{ states('sensor.web_applications_upstreams_up') }} of {{ states('sensor.web_applications_upstreams') }} upstreams answer"
 ```
 
-A renewal when a certificate's status turns `failed`:
+## Documentation
 
-```yaml
-automation:
-  - alias: Retry a failed certificate
-    triggers:
-      - trigger: state
-        entity_id: sensor.app_example_com_status
-        to: failed
-    actions:
-      - action: sslreverseproxy.renew_certificate
-        data:
-          config_entry_id: 01JXXXXXXXXXXXXXXXXXXXXXXX
-          certificate: app.example.com
-```
-
-## Design notes
-
-- The control plane does not push changes, so Home Assistant sees a change within one poll: 60 s for the proxy and servers, 15 minutes for certificates.
-- The control plane does not announce itself on the network, so an installation is added by address.
-- Renew covers certificates Caddy obtains over ACME. An uploaded certificate has no Renew button, and the action passes on the control plane's refusal. A certificate's Renew button is removed when it stops being ACME-managed and added when it becomes managed.
-- Request, error and data counts are 24-hour aggregates kept by the control plane.
-
-## Troubleshooting
-
-| Symptom | Cause |
+| Page | Covers |
 |---|---|
-| "Could not reach the control plane at that address." on the first screen | The address is wrong, the port is missing, or Home Assistant cannot reach the host. Check that `<address>/api/instance` answers from the Home Assistant host. For a self-signed certificate, open Advanced and turn off Verify the TLS certificate. |
-| "The key lacks ServerRead or CertRead" | Issue a key with the Home Assistant or Read only scope. |
-| "That address answers as a different SSL Reverse Proxy installation" | The address now reaches another installation. Reconfigure the entry with the right address, or add the other installation as its own entry. |
-| "This control plane speaks an API version this integration does not" | Update the integration or the control plane so both speak API version 1. |
-| No Reload button, or no Renew buttons | The key lacks `ProxyReload` or `CertRenew`, or the certificate is not ACME-managed. Reload the entry after changing the key's scope. |
-| An action or button fails with `Unauthorized` | The user is not an administrator. |
-| Every entity unavailable | The control plane did not answer. Check the address, the certificate check, and `GET /api/instance` from the Home Assistant host. |
-| A repair issue says the key expires soon | Rotate or issue a key in SSL Reverse Proxy and enter it in the repair. |
-
-```yaml
-logger:
-  logs:
-    custom_components.sslreverseproxy: debug
-```
-
-Download diagnostics from the installation's device page for a report with the key, the address, the instance id, every row id, server name, host and certificate domain, and every error message redacted.
-
-## Development
-
-The suites, gates and checks are described in [docs/development.md](docs/development.md).
-
-## Quality scale
-
-Built to Home Assistant's Integration Quality Scale, tracked rule by rule in [`quality_scale.yaml`](custom_components/sslreverseproxy/quality_scale.yaml). All 54 rules are met; the six that do not apply are marked `exempt` with the reason. `tools/validate_local.py` checks the file against the pinned rule list and refuses a rule marked `done` that the repository contradicts. The scale is a core-integration concept; a custom integration builds to the rules and is not scored.
-
-Changes are listed in [CHANGELOG.md](CHANGELOG.md).
-
-## License
-
-[MIT](LICENSE).
+| [docs/configuration.md](docs/configuration.md) | Setup screens, key replacement, reconfigure, removal |
+| [docs/reference.md](docs/reference.md) | Devices, every entity and action, design notes |
+| [docs/examples.md](docs/examples.md) | Automations |
+| [docs/troubleshooting.md](docs/troubleshooting.md) | Symptoms and fixes, debug logging, diagnostics |
+| [docs/how-it-works.md](docs/how-it-works.md) | Polling intervals, quality scale |
+| [docs/development.md](docs/development.md) | Tests, gates and contributing |
+| [Issues](https://github.com/heidrickla/ha-sslreverseproxy/issues) | Bug reports and requests |
+| [CHANGELOG.md](CHANGELOG.md) | Changes by version |
+| [LICENSE](LICENSE) | MIT |
