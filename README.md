@@ -2,19 +2,20 @@
 
 Monitors and controls an [SSLReverseProxy](https://github.com/heidrickla/SSLReverseProxy) control plane: the proxy's state and traffic, each proxied server's upstream health, each certificate's expiry and renewal, and Reload and Renew from Home Assistant.
 
-## Screenshots
+![The SSL Reverse Proxy device page with the proxy's Reload button, sensors and API key expiry](docs/images/device.png)
 
-![The Connect to SSL Reverse Proxy setup screen asking for the address and API key](docs/images/setup.png)
+| | |
+|---|---|
+| Install | [![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=heidrickla&repository=ha-sslreverseproxy&category=integration) |
+| Set up | [![Open your Home Assistant instance and start setting up SSL Reverse Proxy.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=sslreverseproxy) |
+| Requirements | Home Assistant 2026.10 or later, an SSLReverseProxy control plane and an API key ([details](#requirements)) |
+| Docs | [Installation](#installation), [Examples](#examples), [Troubleshooting](#troubleshooting), [Contributing](docs/contributing.md), [Changelog](CHANGELOG.md), [MIT license](LICENSE) |
 
-Setup asks for the control plane's address and an API key.
+## Quick start
 
-![The setup screen shown when the control plane refuses the key](docs/images/api-key.png)
-
-A refused key leads to a screen that says how to issue one and checks again.
-
-![The SSL Reverse Proxy device page with the proxy's sensors and connected devices](docs/images/device.png)
-
-The proxy device, captured against the test suite's recorded control-plane answers.
+1. Press Install above and download SSL Reverse Proxy.
+2. Press Set up, enter the control plane's address (for example `https://proxy.example.com`) and an API key with the Home Assistant scope, and press Submit.
+3. Open Settings, Devices & services, SSL Reverse Proxy. The installation's device shows State `Running`, the request and response-time sensors and a Reload button, as in the picture above; one device per server and certificate sits under it.
 
 ## What you get
 
@@ -74,6 +75,10 @@ Both actions and both buttons run for administrators and for automations and scr
 2. Press this button to start the setup:
 
 [![Open your Home Assistant instance and start setting up SSL Reverse Proxy.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=sslreverseproxy)
+
+![The Connect to SSL Reverse Proxy setup screen asking for the address and API key](docs/images/setup.png)
+
+![The setup screen shown when the control plane refuses the key](docs/images/api-key.png)
 
 The setup has one screen, and a second only when the key is the problem:
 
@@ -168,10 +173,10 @@ automation:
           certificate: app.example.com
 ```
 
-## Known limitations
+## Design notes
 
 - The control plane does not push changes, so Home Assistant sees a change within one poll: 60 s for the proxy and servers, 15 minutes for certificates.
-- The control plane does not announce itself on the network, so there is no discovery. Add it by address.
+- The control plane does not announce itself on the network, so an installation is added by address.
 - Renew covers certificates Caddy obtains over ACME. An uploaded certificate has no Renew button, and the action passes on the control plane's refusal. A certificate's Renew button is removed when it stops being ACME-managed and added when it becomes managed.
 - Request, error and data counts are 24-hour aggregates kept by the control plane.
 
@@ -179,6 +184,7 @@ automation:
 
 | Symptom | Cause |
 |---|---|
+| "Could not reach the control plane at that address." on the first screen | The address is wrong, the port is missing, or Home Assistant cannot reach the host. Check that `<address>/api/instance` answers from the Home Assistant host. For a self-signed certificate, open Advanced and turn off Verify the TLS certificate. |
 | "The key lacks ServerRead or CertRead" | Issue a key with the Home Assistant or Read only scope. |
 | "That address answers as a different SSL Reverse Proxy installation" | The address now reaches another installation. Reconfigure the entry with the right address, or add the other installation as its own entry. |
 | "This control plane speaks an API version this integration does not" | Update the integration or the control plane so both speak API version 1. |
@@ -197,19 +203,7 @@ Download diagnostics from the installation's device page for a report with the k
 
 ## Development
 
-- `custom_components/sslreverseproxy/api.py` and `models.py` import nothing from Home Assistant. `tests/test_api.py` and `tests/test_models.py` run them on a bare interpreter against `tests/fixtures/`, which are answers recorded from a control plane running its demo data, with documentation addresses only.
-- `tests/ha/` covers the Home Assistant layer against the same recorded answers. The GitHub Tests workflow runs both suites on Home Assistant 2026.10.2 (pytest-homeassistant-custom-component 0.13.373) on Python 3.14, measured into one coverage figure that fails under 95%, with mypy in strict mode. `tests/ha/test_actions.py` presses every entity the integration creates through every action of its domain, and calls every action of the integration, as a user who is not an administrator; each must be refused before anything but a read reaches the control plane, and every entity class the platforms define must be among those created. The same file calls the client directly with every kind of caller and checks that each write carries its own call's context. `tests/test_api.py` checks that only the client's request method touches the HTTP session.
-- `python tools/validate_local.py` is the offline half of the hassfest and HACS checks plus the cross-file checks: every user-facing exception has a translation key, every action registers as an administrator action, every button press method checks the user before anything else, and the published tree carries no private address or listed development host name (`HA_DEV_HOST_NAMES`, comma separated).
-- `python tools/make_brand.py` regenerates the brand images and checks their sizes and transparency.
-
-```bash
-python -m pytest tests/test_models.py tests/test_api.py -p no:homeassistant
-python -m pytest tests/ha
-python -m ruff check .
-python -m ruff format --check .
-python -m mypy custom_components/sslreverseproxy
-python tools/validate_local.py
-```
+The suites, gates and checks are described in [docs/contributing.md](docs/contributing.md).
 
 ## Quality scale
 
@@ -217,6 +211,6 @@ Built to Home Assistant's Integration Quality Scale, tracked rule by rule in [`q
 
 Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
-## Licence
+## License
 
-MIT.
+[MIT](LICENSE).
