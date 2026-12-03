@@ -1,4 +1,4 @@
-# Contributing
+# Development
 
 Issues and pull requests are welcome at [github.com/heidrickla/ha-sslreverseproxy](https://github.com/heidrickla/ha-sslreverseproxy/issues). A pull request passes the checks below and keeps the README's entity, action and troubleshooting tables in step with the code.
 

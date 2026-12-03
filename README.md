@@ -9,7 +9,7 @@ Monitors and controls an [SSLReverseProxy](https://github.com/heidrickla/SSLReve
 | Install | [![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=heidrickla&repository=ha-sslreverseproxy&category=integration) |
 | Set up | [![Open your Home Assistant instance and start setting up SSL Reverse Proxy.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=sslreverseproxy) |
 | Requirements | Home Assistant 2026.10 or later, an SSLReverseProxy control plane and an API key ([details](#requirements)) |
-| Docs | [Installation](#installation), [Examples](#examples), [Troubleshooting](#troubleshooting), [Contributing](docs/contributing.md), [Changelog](CHANGELOG.md), [MIT license](LICENSE) |
+| Docs | [Installation](#installation), [Examples](#examples), [Troubleshooting](#troubleshooting), [Development and contributing](docs/development.md), [Changelog](CHANGELOG.md), [MIT license](LICENSE) |
 
 ## Quick start
 
@@ -87,7 +87,7 @@ The setup has one screen, and a second only when the key is the problem:
 
 The Advanced section of the first screen holds Verify the TLS certificate, on by default; turn it off only for a control plane with a self-signed certificate.
 
-Without the buttons: HACS, the three-dot menu, Custom repositories, add `https://github.com/heidrickla/ha-sslreverseproxy` as an Integration, download SSL Reverse Proxy and restart; then Settings, Devices & services, Add integration, SSL Reverse Proxy. Manual install: copy `custom_components/sslreverseproxy/` into your Home Assistant `config/custom_components/` directory and restart.
+Without the buttons: in HACS (Settings, Marketplace from 2026.11), add `https://github.com/heidrickla/ha-sslreverseproxy` as a custom repository of type Integration and download SSL Reverse Proxy, restarting if asked; then Settings, Devices & services, Add integration, SSL Reverse Proxy. Manual install: copy `custom_components/sslreverseproxy/` into your Home Assistant `config/custom_components/` directory and restart.
 
 ### Installation parameters
 
@@ -203,7 +203,7 @@ Download diagnostics from the installation's device page for a report with the k
 
 ## Development
 
-The suites, gates and checks are described in [docs/contributing.md](docs/contributing.md).
+The suites, gates and checks are described in [docs/development.md](docs/development.md).
 
 ## Quality scale
 
